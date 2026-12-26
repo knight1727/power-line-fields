@@ -1,0 +1,9 @@
+{
+  "name": "power-line-fields",
+  "version": "1.0.0",
+  "description": "Electric and magnetic fields under double-circuit power lines, and how the phase order changes them",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node scripts/serve.js", "test": "node --test", "experiments": "node scripts/experiments.js" }
+}

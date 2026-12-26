@@ -1,0 +1,12 @@
+:root { --ink: #17301f; --soft: #51655a; --line: #d6dfd9; --side: #14432a; --main: #c2410c; --good: #1c7040; --bad: #b3201f; --focus: #0b57d0;
+  font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #fff; }
+* { box-sizing: border-box; } body, h1, h2, p, fieldset { margin: 0; padding: 0; border: 0; } body { display: grid; grid-template-columns: 290px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--side); color: #fff; padding: 28px 24px; } h1 { font-size: 1.5rem; line-height: 1.2; margin-bottom: 12px; } h2 { font-size: 1.0625rem; margin-bottom: 8px; }
+main { padding: 28px 36px; display: grid; gap: 24px; align-content: start; max-width: 1000px; } .hint { color: var(--soft); }
+aside label, legend { display: block; margin: 18px 0 6px; padding: 0; } .row { display: flex; justify-content: space-between; } output { font-weight: 600; font-variant-numeric: tabular-nums; } .pick { display: flex; align-items: center; gap: 10px; min-height: 36px; margin: 0; cursor: pointer; }
+select { width: 100%; min-height: 44px; font: inherit; color: var(--ink); background: #fff; border: 0; border-radius: 6px; padding: 0 10px; } input[type=range] { width: 100%; min-height: 36px; margin: 0; accent-color: #ffb27a; } input[type=radio] { width: 18px; height: 18px; margin: 0; accent-color: #ffb27a; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; } aside :focus-visible { outline-color: #ffd23f; }
+#verdict { font-size: 1.75rem; font-weight: 600; line-height: 1.25; } .good { color: var(--good); } .bad { color: var(--bad); }
+canvas { display: block; width: 100%; } .scale { display: flex; align-items: center; gap: 10px; margin-top: 8px; color: var(--soft); font-size: .875rem; } .scale i { width: 160px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #fff7ef, #f6b26b, #c2410c, #4a1504); border: 1px solid var(--line); }
+#chart svg { display: block; width: 100%; overflow: visible; } svg text { font-size: 13px; fill: var(--soft); } .grid { stroke: var(--line); } .line { fill: none; stroke: var(--main); stroke-width: 2.5; } .lim { stroke: var(--ink); stroke-dasharray: 6 4; stroke-width: 1.5; } text.limT { fill: var(--ink); font-weight: 600; }
+@media (max-width: 860px) { body { grid-template-columns: minmax(0, 1fr); } aside { padding: 18px 16px; } main { padding: 18px 16px; } h1 { font-size: 1.25rem; margin: 0; } #verdict { font-size: 1.375rem; } aside label, legend { margin-top: 12px; } }

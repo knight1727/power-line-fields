@@ -1,0 +1,10 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { LINES, ORDERS, build, clearance, electric, magnetic, peak, solve, surface, LIMIT } from '../src/line.js';
+const near = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol * Math.abs(b), `${a} is not close to ${b}`);
+test('one wire above ground matches the textbook formula', () => { const m = { cond: [{ x: 0, y: 10, r: 0.01, name: 'A', i: [100, 0] }], src: [] }, V = 1e5, q = V / Math.log(2 * 10 / 0.01); m.src = [{ k: 0, x: 0, y: 10, q: [q * 2 * Math.PI * 8.8541878128e-12, 0] }]; near(electric(m, 0, 0).total, 2 * V / (10 * Math.log(2000)), 1e-9); near(magnetic(m, 0, 0).total, 4e-7 * Math.PI * 100 / (2 * Math.PI * 10), 1e-9); });
+test('linear solver', () => { const x = solve([[0, 2], [3, 1]], [[4], [5]]); near(x[0][0], 1, 1e-12); near(x[1][0], 2, 1e-12); });
+test('one charge per wire agrees with eight charges per wire', () => { for (const type of [132, 220, 500]) { const a = build({ type, order: 'CBA' }), b = build({ type, order: 'CBA', exact: true }); for (const x of [0, 5, 12, 30]) near(electric(a, x, 1).total, electric(b, x, 1).total, 0.005); } });
+test('field at ground level is vertical', () => { const { parts, total } = electric(build(), 7, 0); assert.ok(Math.hypot(parts[0], parts[1]) < 1e-9 * total); });
+test('Gauss: flux around one conductor gives its charge', () => { const m = build({ type: 132 }), c = m.cond[0]; let f = 0; for (let k = 0; k < 720; k++) { const t = Math.PI * k / 360, e = electric(m, c.x + Math.cos(t), c.y + Math.sin(t)).parts; f += (e[0] * Math.cos(t) + e[2] * Math.sin(t)) * Math.PI / 360; } near(f * 8.8541878128e-12, m.src[0].q[0], 1e-6); });
+test('fields fall when the line is higher and the found height is just enough', () => { const h = clearance({ type: 500, order: 'ABC' }); assert.ok(peak(build({ clear: h })).e <= LIMIT.e * 1.0001 && peak(build({ clear: h - 0.2 })).e > LIMIT.e); });
+test('surface field is in the expected range for every line', () => { for (const type in LINES) for (const order of ORDERS) { const g = surface(build({ type, order })); assert.ok(g > 8 && g < 22, `${type} ${order} ${g}`); } });

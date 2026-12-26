@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Power line fields</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/public/style.css">
+</head><body>
+<aside><h1>Power line fields</h1>
+  <label for="type">Line voltage</label><select id="type"><option value="132">132 kV</option><option value="220">220 kV</option><option value="500" selected>500 kV</option></select>
+  <label for="order">Second circuit, top to bottom</label><select id="order"></select>
+  <label for="clear" class="row"><span>Lowest wire</span><output id="clearO"></output></label><input id="clear" type="range" min="6" max="26" step="0.5" value="16">
+  <fieldset><legend>Field</legend><label class="pick"><input type="radio" name="field" value="e" checked>Electric</label><label class="pick"><input type="radio" name="field" value="b">Magnetic</label></fieldset>
+</aside>
+<main>
+  <section><p id="verdict" role="status"></p><p id="sub" class="hint"></p></section>
+  <section><h2 id="mapT"></h2><canvas id="map" role="img" aria-label="Field around the tower, darker is stronger"></canvas><div class="scale"><span>0</span><i></i><span id="top"></span></div></section>
+  <section><h2>One metre above ground</h2><div id="chart"></div></section>
+</main>
+<script type="module" src="/public/app.js"></script>
+</body></html>

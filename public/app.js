@@ -1,0 +1,29 @@
+import { LIMIT, LINES, ORDERS, build, clearance, electric, magnetic, profile } from '/src/line.js';
+const $ = (s) => document.querySelector(s), NS = 'http://www.w3.org/2000/svg'; const el = (t, a = {}, x) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); if (x !== undefined) n.textContent = x; return n; };
+for (const o of ORDERS) $('#order').append(new Option(o === 'ABC' ? 'ABC (same as first)' : o === 'CBA' ? 'CBA (reversed)' : o, o));
+const stops = [[255, 247, 239], [246, 178, 107], [194, 65, 12], [74, 21, 4]], shade = (t) => { const u = Math.max(0, Math.min(0.9999, t)) * 3, k = Math.floor(u), f = u - k; return stops[k].map((v, i) => v + (stops[k + 1][i] - v) * f); };
+let model, kind = 'e', half = 40;
+function update() {
+  const type = +$('#type').value, order = $('#order').value, clear = +$('#clear').value; $('#clearO').textContent = `${clear.toFixed(1)} m`; model = build({ type, order, clear }); kind = $('[name=field]:checked').value;
+  const at = kind === 'e' ? 1 : 2, unit = kind === 'e' ? 1e3 : 1e-6, u = kind === 'e' ? 'kV/m' : 'µT', most = Math.max(...profile(model, 40).map((p) => p[at])) / unit, lim = LIMIT[kind] / unit, v = $('#verdict'), ok = most <= lim;
+  v.className = ok ? 'good' : 'bad'; v.textContent = ok ? 'Below the public limit' : 'Above the public limit'; const need = clearance({ type, order });
+  $('#sub').textContent = `Highest value ${most.toFixed(1)} ${u}, limit ${Math.round(lim)} ${u}.${kind === 'e' && !ok ? ` The lowest wire must be ${Math.ceil(need * 10) / 10} m high.` : ''}`; $('#mapT').textContent = kind === 'e' ? 'Electric field around the tower' : 'Magnetic field around the tower'; draw();
+}
+function draw() {
+  if (!model) return; const c = $('#map'), W = Math.max(260, c.clientWidth), dpr = Math.min(2, devicePixelRatio || 1), tall = model.h + model.L.wire[0][1] + 5; half = W < 500 ? 25 : 40; const s = Math.min(W / (2 * half), 380 / tall), H = Math.round(tall * s), wide = W / s / 2; c.style.height = `${H}px`; c.width = W * dpr; c.height = H * dpr;
+  const f = kind === 'e' ? electric : magnetic, top = kind === 'e' ? 20e3 : 60e-6, nx = Math.ceil(W / 4), ny = Math.ceil(H / 4), small = new OffscreenCanvas(nx, ny), g0 = small.getContext('2d'), img = g0.createImageData(nx, ny); $('#top').textContent = kind === 'e' ? '20 kV/m or more (middle: 5)' : '60 µT or more (middle: 15)';
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = (i * 4 + 2 - W / 2) / s, y = Math.max(0, (H - j * 4 - 2) / s), [r, gg, b] = shade(Math.sqrt(f(model, x, y).total / top)); img.data.set([r, gg, b, 255], (j * nx + i) * 4); }
+  g0.putImageData(img, 0, 0); const g = c.getContext('2d'); g.scale(dpr, dpr); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, nx * 4, ny * 4);
+  const X = (x) => W / 2 + x * s, Y = (y) => H - y * s, L = model.L; g.strokeStyle = '#17301f'; g.lineWidth = 2.5; g.lineCap = 'round'; const line = (...p) => { g.beginPath(); p.forEach(([x, y], k) => (k ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.stroke(); };
+  const ins = { 132: 1.5, 220: 2.3, 500: 4.5 }[$('#type').value], tip = L.wire[0][1] + model.h, lift = (k) => model.h + L.y[k] + ins; line([-3.2, 0], [-1, lift(0)], [-0.8, tip]); line([3.2, 0], [1, lift(0)], [0.8, tip]); line([L.wire[0][0], tip], [L.wire[1][0], tip]);
+  for (let k = 0; k < 3; k++) { line([-L.x[k], lift(k)], [L.x[k], lift(k)]); g.lineWidth = 1.5; for (const d of [-1, 1]) line([d * L.x[k], lift(k)], [d * L.x[k], model.h + L.y[k]]); g.lineWidth = 2.5; }
+  g.font = '600 13px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const seen = new Set(); for (const q of model.cond) { if (!q.name) continue; const id = `${q.cx},${q.cy}`; if (seen.has(id)) continue; seen.add(id); g.beginPath(); g.arc(X(q.cx), Y(q.cy), 11, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.stroke(); g.fillStyle = '#17301f'; g.fillText(q.name, X(q.cx), Y(q.cy) + 0.5); }
+  chart(wide);
+}
+function chart() {
+  const box = $('#chart'), W = Math.max(260, box.clientWidth), H = 230, l = 40, r = 10, t = 26, b = 42, at = kind === 'e' ? 1 : 2, unit = kind === 'e' ? 1e3 : 1e-6, lim = LIMIT[kind] / unit, d = profile(model, half, 0.5).map((p) => [p[0], p[at] / unit]), most = Math.max(...d.map((p) => p[1])), top = kind === 'e' ? Math.max(8, Math.ceil(most / 4) * 4) : Math.max(20, Math.ceil(most / 20) * 20), px = (x) => l + (x + half) / (2 * half) * (W - l - r), py = (y) => t + (1 - y / top) * (H - t - b);
+  const g = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': 'Field one metre above ground across the line' }); for (let k = 0; k <= 4; k++) { const y = top * k / 4; g.append(el('line', { class: 'grid', x1: l, x2: W - r, y1: py(y), y2: py(y) }), el('text', { x: l - 6, y: py(y) + 4, 'text-anchor': 'end' }, y)); }
+  for (let x = -half; x <= half; x += half === 25 ? 12.5 : 20) if (Number.isInteger(x)) g.append(el('text', { x: px(x), y: H - 22, 'text-anchor': 'middle' }, x)); g.append(el('text', { x: 0, y: 12 }, kind === 'e' ? 'kV/m' : 'µT'), el('text', { x: (l + W) / 2, y: H - 3, 'text-anchor': 'middle' }, 'Distance from tower axis (m)'));
+  g.append(el('path', { class: 'line', d: d.map((p, k) => `${k ? 'L' : 'M'}${px(p[0]).toFixed(1)} ${py(p[1]).toFixed(1)}`).join('') })); if (lim <= top) g.append(el('line', { class: 'lim', x1: l, x2: W - r, y1: py(lim), y2: py(lim) }), el('text', { class: 'limT', x: W - r, y: py(lim) - 7, 'text-anchor': 'end' }, 'Public limit')); box.replaceChildren(g);
+}
+$('#type').addEventListener('change', () => { $('#clear').value = LINES[$('#type').value].clear + ($('#type').value === '500' ? 2 : 0); update(); }); for (const s of ['#order', '#clear']) $(s).addEventListener('input', update); for (const r of document.querySelectorAll('[name=field]')) r.addEventListener('change', update); new ResizeObserver(draw).observe($('main')); update();
